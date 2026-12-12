@@ -1,12 +1,12 @@
 name: Xây dựng APK Android
 
 on:
-push:
+  push:
 branches: [ main, master ]
 workflow_dispatch:
 
 jobs:
-apk:
+  apk:
 name: Build Android APK
 runs-on: ubuntu-latest
 env:
