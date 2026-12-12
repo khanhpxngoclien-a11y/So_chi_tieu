@@ -1,0 +1,88 @@
+name: Xây dựng APK Android
+
+on:
+push:
+branches: [ main, master ]
+workflow_dispatch:
+
+jobs:
+apk:
+name: Build Android APK
+runs-on: ubuntu-latest
+env:
+CI: true
+
+steps:
+  # 1. Tải toàn bộ mã nguồn trong kho lưu trữ về máy ảo build
+  - name: Tải mã nguồn từ kho lưu trữ
+    uses: actions/checkout@v5
+
+  # 2. Cài đặt Java JDK 17 tương thích chuẩn với Gradle & Capacitor 6
+  - name: Cài đặt Java JDK 17
+    uses: actions/setup-java@v5
+    with:
+      distribution: 'temurin'
+      java-version: '17'
+
+  # 3. Cài đặt Node.js 20 để chạy Capacitor CLI
+  - name: Cài đặt Node.js 20
+    uses: actions/setup-node@v5
+    with:
+      node-version: '20'
+
+  # 4. Tự động tìm tệp HTML, đóng gói và khởi tạo thư mục android
+  - name: Khởi tạo dự án Capacitor & thư mục android
+    run: |
+      mkdir -p www
+
+      if [ -f "index.html" ]; then
+        cp "index.html" www/index.html
+      elif [ -f "Index.html" ]; then
+        cp "Index.html" www/index.html
+      else
+        HTML_FILE=$(find . -maxdepth 3 -type f -iname "*.html" ! -path "./www/*" ! -path "./android/*" ! -path "./node_modules/*" | head -n 1)
+        if [ -n "$HTML_FILE" ]; then
+          echo "Tìm thấy tệp giao diện: $HTML_FILE -> sao chép thành www/index.html"
+          cp "$HTML_FILE" www/index.html
+        else
+          echo "=================================================================="
+          echo "LỖI: Kho lưu trữ GitHub của bạn chưa có tệp index.html (hoặc tệp .html nào)!"
+          echo "Danh sách tệp hiện có trong kho lưu trữ:"
+          ls -la
+          echo "Vui lòng tải tệp index.html lên thư mục gốc của kho Chi-tieu-ca-nhan rồi chạy lại."
+          echo "=================================================================="
+          exit 1
+        fi
+      fi
+
+      if [ ! -f "package.json" ]; then
+        npm init -y
+      fi
+
+      npm install @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0
+
+      if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+        node -e 'const fs = require("fs"); fs.writeFileSync("capacitor.config.json", JSON.stringify({ appId: "com.sochitieu.canhan", appName: "Sổ Chi Tiêu", webDir: "www", server: { androidScheme: "https" } }, null, 2));'
+      fi
+
+      if [ ! -d "android" ]; then
+        npx cap add android
+      fi
+
+      npx cap sync android
+
+  # 5. Cài SDK Android 34, cấp quyền thực thi và biên dịch tệp APK Debug
+  - name: Biên dịch tệp APK Debug
+    working-directory: ./android
+    run: |
+      yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 \vert{}\vert{} true$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+      chmod +x gradlew
+      ./gradlew assembleDebug
+
+  # 6. Đóng gói tệp APK thành hiện vật (Artifact) để tải về máy
+  - name: Đóng gói & tải lên tệp APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: SoChiTieu-Android-APK
+      path: android/app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
