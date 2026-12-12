@@ -15,7 +15,7 @@ CI: true
 steps:
   # 1. Tải toàn bộ mã nguồn trong kho lưu trữ về máy ảo build
   - name: Tải mã nguồn từ kho lưu trữ
-    uses: actions/checkout@v5
+    uses: actions/checkout@v4
 
   # 2. Cài đặt Java JDK 17 tương thích chuẩn với Gradle & Capacitor 6
   - name: Cài đặt Java JDK 17
@@ -26,7 +26,7 @@ steps:
 
   # 3. Cài đặt Node.js 20 để chạy Capacitor CLI
   - name: Cài đặt Node.js 20
-    uses: actions/setup-node@v5
+    uses: actions/setup-node@v4
     with:
       node-version: '20'
 
@@ -45,12 +45,8 @@ steps:
           echo "Tìm thấy tệp giao diện: $HTML_FILE -> sao chép thành www/index.html"
           cp "$HTML_FILE" www/index.html
         else
-          echo "=================================================================="
-          echo "LỖI: Kho lưu trữ GitHub của bạn chưa có tệp index.html (hoặc tệp .html nào)!"
-          echo "Danh sách tệp hiện có trong kho lưu trữ:"
+          echo "LỖI: Kho lưu trữ GitHub của bạn chưa có tệp index.html!"
           ls -la
-          echo "Vui lòng tải tệp index.html lên thư mục gốc của kho Chi-tieu-ca-nhan rồi chạy lại."
-          echo "=================================================================="
           exit 1
         fi
       fi
