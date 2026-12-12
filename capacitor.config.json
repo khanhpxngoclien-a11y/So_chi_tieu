@@ -1,0 +1,9 @@
+{
+  "appId": "com.sochitieu.app",
+  "appName": "Sổ Chi Tiêu",
+  "webDir": "www",
+  "backgroundColor": "#F4FBF8",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}
